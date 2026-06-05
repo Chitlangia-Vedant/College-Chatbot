@@ -19,7 +19,7 @@ A fully local Retrieval-Augmented Generation chatbot that answers academic queri
 
 ## Output Verification
 
-![SGSITS AI Chatbot Interface](Assets/Chatbot%20Interface.jpeg)
+![SGSITS AI Chatbot Interface](assets/Chatbot%20Interface.jpeg)
 
 The system parses natural language questions and grounds its answers strictly in the ingested institutional data. 
 
@@ -145,7 +145,7 @@ streamlit run admin.py
 
 ## Administration and Ingestion
 
-![SGSITS AI Admin Dashboard](Assets\Admin%20Dashboard.jpeg.jpeg)
+![SGSITS AI Admin Dashboard](assets\Admin%20Dashboard.jpeg.jpeg)
 
 The admin dashboard manages the institutional knowledge base. Authorized users use the interface to upload PDF documents, CSV files, and website URLs. The backend scrapes the URLs using Selenium, chunks the text, and stores the resulting embeddings in ChromaDB. All ingestion endpoints require the `ADMIN_API_KEY`.
 
