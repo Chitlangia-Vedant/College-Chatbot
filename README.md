@@ -145,7 +145,7 @@ streamlit run admin.py
 
 ## Administration and Ingestion
 
-![SGSITS AI Admin Dashboard](assets\Admin%20Dashboard.jpeg)
+![SGSITS AI Admin Dashboard](assets/Admin%20Dashboard.jpeg)
 
 The admin dashboard manages the institutional knowledge base. Authorized users use the interface to upload PDF documents, CSV files, and website URLs. The backend scrapes the URLs using Selenium, chunks the text, and stores the resulting embeddings in ChromaDB. All ingestion endpoints require the `ADMIN_API_KEY`.
 
