@@ -1,401 +1,180 @@
-# 🎓 College Chatbot — Teammate Setup Guide
----
+# SGSITS AI Academic Assistant
 
-## 📚 Table of Contents
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-blue?style=for-the-badge&logo=python)](#)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-green?style=for-the-badge&logo=fastapi)](#)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Frontend-red?style=for-the-badge&logo=streamlit)](#)
+[![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-black?style=for-the-badge)](#)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20Database-purple?style=for-the-badge)](#)
 
-1. [What is this project?](#what-is-this-project)
-2. [What you need to install](#what-you-need-to-install)
-3. [Step 1 — Install Git](#step-1--install-git)
-4. [Step 2 — Install Python](#step-2--install-python)
-5. [Step 3 — Install VS Code](#step-3--install-vs-code)
-6. [Step 4 — Install Ollama and pull the AI model](#step-4--install-ollama-and-pull-the-ai-model)
-7. [Step 5 — Get the project on your computer](#step-5--get-the-project-on-your-computer)
-8. [Step 6 — Set up your Python environment](#step-6--set-up-your-python-environment)
-9. [Step 7 — Run the project](#step-7--run-the-project)
-10. [How to work with Git daily](#how-to-work-with-git-daily)
-11. [Project structure explained](#project-structure-explained)
-12. [Common problems and fixes](#common-problems-and-fixes)
+A fully local Retrieval-Augmented Generation chatbot that answers academic queries using institutional documents, FAQ files, and website content without relying on external API providers.
 
----
+## Core Features
 
-## What is this project?
+*   **Local Inference**: Generates responses using a local Llama 3.2 model via Ollama.
+*   **Vector Search**: Retrieves context using Nomic embeddings and ChromaDB.
+*   **Multi-Modal Ingestion**: Parses PDFs, CSVs, and scrapes live URLs via Selenium.
+*   **Persistent Storage**: Maintains vector collections and uploaded files across system reboots.
+*   **Source Attribution**: Provides the exact row or URL used to generate the final response.
+*   **Response Caching**: Stores previous answers in a local SQLite database to accelerate duplicate queries.
 
-This is a **College Chatbot** built using a RAG (Retrieval-Augmented Generation) architecture.  
-It lets you upload college documents (PDFs) and ask questions about them — the AI answers using only the content of those documents.
+## Output Verification
 
-**Tech stack:**
-- **FastAPI** — backend server that handles API requests
-- **Ollama + Phi model** — runs the AI locally on your computer, no internet or API key needed
-- **LangChain** — connects the AI model with the document retrieval system
-- **ChromaDB** — stores document content so the chatbot can search through it
-- **Streamlit** — the chat interface you interact with in the browser
+![SGSITS AI Chatbot Interface](Assets\Chatbot Interface.jpeg.jpeg)
 
----
+The system parses natural language questions and grounds its answers strictly in the ingested institutional data. 
 
-## What you need to install
+**Input:**
+> "NIRF ranking of SGSITS?"
 
-| Tool | Purpose | Download |
-|------|---------|----------|
-| Git | Share and sync code with teammates | https://git-scm.com/download/win |
-| Python 3.13 | Run the project | https://www.python.org/downloads/ |
-| VS Code | Code editor | https://code.visualstudio.com/ |
-| Ollama | Run the AI model locally | https://ollama.com/download |
+**Output:**
+> "NIRF Ranking: SGSITS is ranked in the 201-300 band under the Engineering category by NIRF 2024 and holds the 4th position in Madhya Pradesh."
+> 
+> Sources:
+> * https://www.sgsits.ac.in/?ref=sitesmm
+> * sgsits_faqs.csv (Row 0)
+> * sgsits_faqs.csv (Row 19)
+> * sgsits_faqs.csv (Row 20)
+> * sgsits_faqs.csv (Row 44)
+> * sgsits_faqs.csv (Row 6)
 
----
+## Hardware Requirements
 
-## Step 1 — Install Git
+Running local language models and vector databases requires specific system resources. The table below outlines the hardware necessary to run the Llama 3.2 model and ChromaDB pipeline.
 
-Git is a tool that lets multiple people work on the same code without overwriting each other's work.
+| Specification | Minimum Requirements | Recommended Requirements |
+| :--- | :--- | :--- |
+| **Operating System** | Windows 10/11, macOS (Intel/Apple Silicon), Linux (Ubuntu 20.04+) | Windows 11, macOS (M1/M2/M3), Linux |
+| **System RAM** | 8 GB | 16 GB |
+| **GPU VRAM** | 4 GB (NVIDIA GTX 1650 / RTX 3050 Mobile) | 6 GB to 8 GB+ (NVIDIA RTX 3060, RTX 4060) or Apple Silicon Unified Memory |
+| **Storage** | 10 GB SSD | 10 GB NVMe M.2 SSD |
+| **Token Generation** | 15-25 tokens per second | 30-60+ tokens per second |
 
-1. Go to https://git-scm.com/download/win
-2. Download and run the installer
-3. Keep clicking **Next** with default options — the defaults are fine
-4. Click **Finish**
+### Memory Allocation
+*   **Llama 3.2 (3B)**: 2.5 GB VRAM/RAM (Quantized via Ollama).
+*   **Nomic-Embed-Text**: 300 MB VRAM/RAM.
+*   **ChromaDB & SQLite Cache**: 500 MB RAM.
+*   **Selenium Scraper**: Up to 1 GB RAM dynamically during background execution.
 
-**Verify it worked** — open PowerShell and type:
-```powershell
-git --version
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[Admin Uploads PDFs / CSV / URLs] --> B[Chunking Pipeline]
+    B --> C[Generate Embeddings]
+    C --> D[Store in ChromaDB]
+
+    E[User Query] --> F[Question Reformulation]
+    F --> G[Retriever MMR Search]
+    G --> H[Prompt Builder]
+    H --> I[Llama 3.2 via Ollama]
+    I --> J[Streaming Response]
+    J --> K[Source Citations]
 ```
-You should see something like `git version 2.x.x`
 
----
+### Data Persistence
 
-## Step 2 — Install Python
+The system stores data locally to maintain state across application restarts.
+*   **File Storage**: Uploaded documents map to `backend/data/uploads/`.
+*   **Vector Storage**: Embedded data shards map to `backend/vectorstore/`.
 
-1. Go to https://www.python.org/downloads/
-2. Download **Python 3.13**
-3. Run the installer
-4. ⚠️ **IMPORTANT:** On the first screen, check **"Add Python to PATH"** before clicking Install Now
+Users do not need to re-ingest data after restarting the application. ChromaDB reloads the existing index into memory on boot.
 
-**Verify it worked:**
-```powershell
-python --version
+## Installation
+
+**1. Clone Repository**
+```bash
+git clone [https://github.com/Chitlangia-Vedant/College-Chatbot.git](https://github.com/Chitlangia-Vedant/College-Chatbot.git)
+cd College-Chatbot
 ```
-You should see `Python 3.13.x`
 
----
+**2. Create Virtual Environment**
+```bash
+python -m venv venv
 
-## Step 3 — Install VS Code
+# Windows
+.\venv\Scripts\activate
 
-1. Go to https://code.visualstudio.com/
-2. Download and install it
-3. Open VS Code and install the **Python extension**:
-   - Click the Extensions icon on the left sidebar (looks like 4 squares)
-   - Search for `Python`
-   - Click **Install** on the one made by Microsoft
-
----
-
-## Step 4 — Install Ollama and pull the AI model
-
-Ollama runs the AI model locally on your machine — no internet connection or API key required.
-
-1. Go to https://ollama.com/download
-2. Download and install the **Windows** version
-3. **Restart your computer** after installation
-**Verify it worked:**
-```powershell
-ollama --version
+# Linux / macOS
+source venv/bin/activate
 ```
-4. Open PowerShell and download the AI model the project uses:
-```powershell
-ollama pull phi
+
+**3. Install Dependencies**
+```bash
+pip install -r requirements.txt
 ```
-> ⏳ This downloads the Phi model — it may take several minutes depending on your internet speed.
 
-**Test Phi Locally**
-
-Run:
-```powershell
-ollama run phi
-```
-Ask something simple:
-
-What is FastAPI?
-
-If you get a response → model works locally.
-
-5. For embeddings (important for RAG):
-Run:
-```powershell
+**4. Pull Local Models**
+```bash
+ollama pull llama3.2
 ollama pull nomic-embed-text
 ```
-> ⚠️ If `ollama` is not recognized inside VS Code terminal after installing, fully close and reopen VS Code.
 
----
-
-## Step 5 — Get the project on your computer
-
-**Cloning** means downloading the project from GitHub to your computer.
-
-1. Open **VS Code**
-2. Press **Ctrl + `** (backtick key, top-left of keyboard) to open the terminal
-3. Navigate to where you want to save the project. We recommend a simple path like:
-```powershell
-cd C:\Users\YourName\Documents
-```
-4. Clone the repository:
-```powershell
-git clone https://github.com/Chitlangia-Vedant/College-Chatbot.git
-```
-5. Open the project folder in VS Code:
-```powershell
-cd College-Chatbot
-code .
+**5. Configure Environment Variables**
+Create a `.env` file in the root directory.
+```text
+ADMIN_API_KEY=your_secure_api_key_here
 ```
 
-You should now see all project files in the VS Code file explorer on the left.
+## Quick Start
 
----
+The application requires four processes to run simultaneously. Open four separate terminal windows.
 
-## Step 6 — Set up your Python environment
-
-A **virtual environment** is an isolated space where we install the project's packages without affecting the rest of your computer.
-
-**One-time setup — allow scripts to run in PowerShell:**
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-Press **Y** then **Enter** when asked.
-
-**Go one level above the project folder** — the virtual environment should sit next to the project, not inside it:
-```powershell
-cd C:\Users\YourName\Documents
+**Terminal 1: LLM Runtime**
+```bash
+ollama serve
 ```
 
-**Create the virtual environment:**
-```powershell
-python -m venv My_Env
+**Terminal 2: Backend API**
+```bash
+cd backend
+uvicorn app.main:app --reload
 ```
-**[Your project structure should be like this](#project-structure-explained)**
+The API documentation is available at `http://127.0.0.1:8000/docs`.
 
-**Activate it:**
-```powershell
-.\My_Env\Scripts\Activate.ps1
-```
-✅ You will know it is activated when you see `(My_Env)` at the start of your terminal line.(IMP)
-
-**Go into the backend folder:**
-```powershell
-cd College-Chatbot\backend
-```
-
-**Install all dependencies:**
-```powershell
-python -m pip install -r requirements.txt
-```
-> ⏳ This installs all required packages. It may take a few minutes.
-
-**Create your `.env` file:**
-```powershell
-New-Item .env
-```
-Keep `.env` empty
-### Important: .gitignore
-
-The repository already ignores sensitive files like:
-
-.env  
-My_Env/  
-vectorstore/
-
-Never commit these files to GitHub.
-
----
-
-## Step 7 — Run the project
-
-You need **two terminals** open at the same time — one for the backend, one for the frontend.
-
-> ⚠️ Every time you open a new terminal, you must activate the virtual environment first with:
-> ```powershell
-> C:\Users\YourName\Documents\My_Env\Scripts\Activate.ps1
-> ```
-
-### Terminal 1 — Start the Backend
-
-Make sure `(My_Env)` is visible in your terminal, then navigate to the backend folder:
-
-```powershell
-cd C:\Users\YourName\Documents\College-Chatbot\backend
-python -m uvicorn app.main:app --reload --port 8000
-```
-
-✅ You should see:
-```
-INFO: Uvicorn running on http://127.0.0.1:8000
-INFO: Application startup complete.
-```
-
-You can test the backend by opening your browser at:
-```
-http://127.0.0.1:8000/docs
-```
-This shows interactive API documentation where you can test all endpoints.
-
-### Terminal 2 — Start the Frontend
-
-Open a **new terminal** in VS Code with **Ctrl + Shift + `**, activate the venv, then:
-```powershell
-C:\Users\YourName\Documents\My_Env\Scripts\Activate.ps1
-cd C:\Users\YourName\Documents\College-Chatbot\frontend
+**Terminal 3: User Interface**
+```bash
+cd frontend
 streamlit run streamlit_app.py
 ```
 
-✅ Your browser will automatically open the chatbot at:
-```
-http://localhost:8501
-```
-
-### How to use the chatbot:
-1. Upload a college PDF document using the upload button
-2. Wait for it to say "PDF ingested successfully"
-3. Type your question in the chat box
-4. The chatbot will answer using only the content from the uploaded document
-
----
-
-## How to work with Git daily
-
-### Before you start working —
-#### 1. Always pull the latest code first:
-```powershell
-cd C:\Users\YourName\Documents\College-Chatbot
-git pull origin main
-```
-> This downloads any changes your teammates made. **Always do this before starting work.**
-#### 2.Always create a new branch before working:
-```powershell
-git checkout -b your-branch-name (first time) 
-# OR 
-git checkout your-branch-name (if branch already exists)
-
-git branch (Confirms the branch you are working on)
-```
-### After making changes — save and share your work:
-
-```powershell
-# Step 1 - See what files you changed
-git status
-
-# Step 2 - Stage all your changes
-git add .
-
-# Step 3 - Save a snapshot with a description
-git commit -m "what you changed"
-
-# Step 4 - Share with the team
-git push origin your-branch-name
+**Terminal 4: Admin Dashboard**
+```bash
+cd frontend
+streamlit run admin.py
 ```
 
-**Example commit messages:**
-- `git commit -m "Added college FAQ PDF support"`
-- `git commit -m "Fixed chat history bug"`
-- `git commit -m "Updated frontend UI"`
+## Administration and Ingestion
 
-### The daily workflow in short:
-```
-git pull                                   → get latest from teammates
-git checkout -b your-branch-name           → create a new branch
-... do your work ...
-git add .                                  → stage changes
-git commit -m "explain"                    → save snapshot
-git push origin your-branch-name           → share with team
-```
+![SGSITS AI Admin Dashboard](Assets\Admin Dashboard.jpeg.jpeg)
 
----
+The admin dashboard manages the institutional knowledge base. Authorized users use the interface to upload PDF documents, CSV files, and website URLs. The backend scrapes the URLs using Selenium, chunks the text, and stores the resulting embeddings in ChromaDB. All ingestion endpoints require the `ADMIN_API_KEY`.
 
-## Project structure explained
+## Project Structure
 
-```
-Documents/
-│
-├── My_Env/                     ← Virtual environment (never touch this folder)
-│
-└── College-Chatbot/            ← The actual project (cloned from GitHub)
-    │
-    ├── backend/                ← FastAPI server (the brain)
-    │   ├── app/
-    │   │   ├── __init__.py     ← Makes app a Python package
-    │   │   ├── main.py         ← API routes (/ask, /upload-pdf, /ask-pdf)
-    │   │   ├── llm.py          ← AI model setup and RAG logic
-    │   │   ├── rag.py          ← PDF ingestion and vector search
-    │   │   └── schemas.py      ← Data models for API requests
-    │   │
-    │   ├── vectorstore/        ← ChromaDB stores document embeddings here
-    │   │                         (Deleting this folder resets the chatbot's knowledge)
-    │   │
-    │   ├── .env                ← Your local config (never shared on GitHub)
-    │   └── requirements.txt    ← All Python dependencies
-    │
-    └── frontend/
-        └── streamlit_app.py    ← The chatbot UI in the browser
+```text
+College-Chatbot/
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── api/
+│   │   ├── core/
+│   │   └── services/
+│   ├── data/
+│   │   └── uploads/        # Persistent file storage
+│   └── vectorstore/        # Persistent ChromaDB storage
+├── frontend/
+│   ├── streamlit_app.py    # User interface
+│   └── admin.py            # Ingestion dashboard
+├── requirements.txt
+└── README.md
 ```
 
-### API Endpoints (what the backend can do):
-| Endpoint | Method | What it does |
-|----------|--------|-------------|
-| `/` | GET | Check if backend is running |
-| `/ask` | POST | Ask the AI a general question |
-| `/upload-pdf` | POST | Upload and process a PDF document |
-| `/ask-pdf` | POST | Ask a question about the uploaded PDF |
+## Contributing
 
----
+The project accepts open-source contributions. Developers can submit pull requests to add features or refine the retrieval logic. Contributors must maintain local inference parity and follow standard Python coding conventions. 
 
-## Common problems and fixes
-
-### ❌ "running scripts is disabled on this system"
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
-### ❌ "ollama is not recognized" in VS Code terminal
-Fully close VS Code and reopen it. If still not working, restart your computer.
-
-### ❌ "No module named uvicorn" or any missing module
-Make sure `(My_Env)` is showing in your terminal, then run:
-```powershell
-python -m pip install -r requirements.txt
-```
-
-### ❌ "git push rejected"
-Someone else pushed changes before you. Run:
-```powershell
-git pull
-git push
-```
-
-### ❌ Virtual environment not activating
-Make sure you are pointing to the correct path:
-```powershell
-C:\Users\YourName\Documents\My_Env\Scripts\Activate.ps1
-```
-
-### ❌ Chatbot gives wrong or empty answers
-- Make sure Ollama is running — open a new terminal and type `ollama serve`
-- Make sure you uploaded a PDF before asking questions
-- Try deleting the `vectorstore` folder and re-uploading your PDF
-
-### ❌ Merge conflict after git pull
-
-If Git shows a conflict:
-
-1. Open the conflicting file
-2. Look for:
-```
-<<<<<<< HEAD
-your code
-=======
-teammate code
->>>>>>> branch
-```
-
-3. Choose the correct code
-4. Save the file
-
-Then run:
-```powershell
-git add .
-git commit -m "Resolved merge conflict"
-```
-
+1.  Fork the repository.
+2.  Create a feature branch (`git checkout -b feature/NewFeature`).
+3.  Commit changes (`git commit -m 'Add NewFeature'`).
+4.  Push to the branch (`git push origin feature/NewFeature`).
+5.  Open a Pull Request.
